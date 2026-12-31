@@ -35,7 +35,7 @@
         const result = document.querySelector("#result");
         try { input.value = localStorage.getItem(key) || ""; } catch {}
         function update() {
-            if (!r.target) return;
+            if (!r.target?.startsWith("obsidian://google-sync?")) return;
             const name = input.value.trim();
             retry.href = r.target + (name ? "&vault=" + encodeURIComponent(name) : "");
             retry.hidden = false;
@@ -50,7 +50,7 @@
             } catch { result.textContent = "仅本次生效。"; }
         };
         input.addEventListener("input", update);
-        if (r.target) {
+        if (r.target?.startsWith("obsidian://google-sync?")) {
             update();
             msg.textContent = "请允许浏览器打开 Obsidian。若未连接，请确认库名并使用下面的链接。";
             location.href = retry.href;
