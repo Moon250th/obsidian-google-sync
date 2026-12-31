@@ -1,47 +1,62 @@
 <!doctype html>
-<html lang="en">
-    <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Google Sync — returning to Obsidian</title>
-        <style>
-            body {
-                font-family: system-ui, sans-serif;
-                max-width: 32rem;
-                margin: 4rem auto;
-                padding: 0 1rem;
-                line-height: 1.5;
-            }
-        </style>
-    </head>
-    <body>
-        <h1>Returning to Obsidian…</h1>
-        <p id="msg">One moment.</p>
-        <!--
-            Static OAuth redirect bridge for the obsidian-google-sync plugin.
-            Deploy this page anywhere (GitHub Pages / Cloudflare Pages / Netlify) and register
-            its URL as the redirect URI of your Google "Web application" OAuth client AND in the
-            plugin's "Redirect bridge URL" setting. It only forwards the single-use code+state to
-            obsidian://google-sync; with PKCE it cannot exchange the code itself, so it is safe to
-            host statically and even share.
-
-            Redirect logic lives in redirect.js so it can be unit-tested.
-        -->
-        <script type="module">
-            import { computeBridgeRedirect } from "./redirect.js";
-            const r = computeBridgeRedirect(window.location.search);
-            const msg = document.getElementById("msg");
-            if (!r.target) {
-                msg.textContent = r.message;
-            } else {
-                window.location.href = r.target;
-                msg.textContent = "If Obsidian did not open automatically, ";
-                const link = document.createElement("a");
-                link.textContent = "tap here";
-                link.setAttribute("href", r.target);
-                msg.appendChild(link);
-                msg.appendChild(document.createTextNode("."));
-            }
-        </script>
-    </body>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="referrer" content="no-referrer">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+    <title>Google Sync · 返回 Obsidian</title>
+    <style>
+        :root {color-scheme:light dark}
+        body {font:16px/1.7 system-ui,sans-serif;max-width:32rem;margin:10vh auto;padding:0 1.4rem}
+        h1 {font-size:1.55rem} label {display:block;margin-top:1.6rem}
+        input,button {font:inherit;padding:.45rem .7rem;border:1px solid #858585;border-radius:.4rem}
+        button {cursor:pointer} a {color:inherit;text-underline-offset:.25em}
+        small {display:block;opacity:.8;margin:.6rem 0}
+    </style>
+</head>
+<body>
+    <h1>Google Sync · 返回 Obsidian</h1>
+    <p id="msg" role="status">正在检查回调…</p>
+    <a id="retry" hidden>在 Obsidian 中打开</a>
+    <label for="vault">目标库名称（可选）</label>
+    <input id="vault" type="text" maxlength="120" autocomplete="off" spellcheck="false">
+    <button type="button" id="save">保存到此浏览器</button>
+    <small>同时打开多个库时可指定目标。只填库名，留空可恢复默认。不要填入任何密钥或授权码。</small>
+    <p id="result" role="status"></p>
+    <script type="module">
+        import { computeBridgeRedirect } from "./redirect.js";
+        const r = computeBridgeRedirect(location.search);
+        if (location.search) history.replaceState(null, "", location.pathname);
+        const key = "google-sync:vault:" + location.pathname;
+        const input = document.querySelector("#vault");
+        const msg = document.querySelector("#msg");
+        const retry = document.querySelector("#retry");
+        const result = document.querySelector("#result");
+        try { input.value = localStorage.getItem(key) || ""; } catch {}
+        function update() {
+            if (!r.target) return;
+            const name = input.value.trim();
+            retry.href = r.target + (name ? "&vault=" + encodeURIComponent(name) : "");
+            retry.hidden = false;
+        }
+        document.querySelector("#save").onclick = () => {
+            const value = input.value.trim();
+            update();
+            try {
+                if (value) localStorage.setItem(key, value);
+                else localStorage.removeItem(key);
+                result.textContent = value ? "已保存目标库。" : "已恢复默认。";
+            } catch { result.textContent = "仅本次生效。"; }
+        };
+        input.addEventListener("input", update);
+        if (r.target) {
+            update();
+            msg.textContent = "请允许浏览器打开 Obsidian。若未连接，请确认库名并使用下面的链接。";
+            location.href = retry.href;
+        } else {
+            msg.textContent = "请从 Obsidian 的 Google Sync 设置发起连接。";
+        }
+    </script>
+</body>
 </html>
